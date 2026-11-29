@@ -2,6 +2,8 @@
 using Unity.Entities;
 using Unity.Burst;
 using Unity.Collections;
+using Miner.Engine.Equippable;
+using Miner.Engine.Harvestable;
 using Miner.Engine.Camera;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -25,19 +27,53 @@ namespace Miner.Engine.Player
         var entity = commands.Instantiate(prefabComponent.PlayerEntityPrefab);
 
         commands.AddComponent<PlayerComponent>(entity);
-        commands.AddComponent(entity, new FollowCameraComponent
+        var cameraPivot = commands.CreateEntity();
+        commands.AddComponent(cameraPivot, LocalTransform.FromPositionRotation(
+          float3.zero,
+          quaternion.identity));
+        commands.AddComponent<LocalToWorld>(cameraPivot);
+        commands.AddComponent(cameraPivot, new FollowCameraComponent
         {
           Offset = new float3(0, 1, 0),
           Rotation = quaternion.identity
         });
+        commands.AddComponent(cameraPivot, new Parent { Value = entity });
 
         var leftHand = commands.Instantiate(prefabComponent.HandPrefab);
         commands.AddComponent(leftHand, new HandComponent { Side = -1f });
-        commands.AddComponent(leftHand, new Parent { Value = entity });
+        commands.AddComponent(leftHand, new Parent { Value = cameraPivot });
 
         var rightHand = commands.Instantiate(prefabComponent.HandPrefab);
         commands.AddComponent(rightHand, new HandComponent { Side = 1f });
-        commands.AddComponent(rightHand, new Parent { Value = entity });
+        commands.AddComponent(rightHand, new Parent { Value = cameraPivot });
+
+        var equipEvent = commands.CreateEntity();
+        commands.AddComponent(equipEvent, new EquipEvent
+        {
+          Id = EquippableId.PICKAXE,
+          Hand = EquipHand.RIGHT
+        });
+
+        var harvestEvent = commands.CreateEntity();
+        commands.AddComponent(harvestEvent, new HarvestSpawnEvent
+        {
+          Id = HarvestableId.ROCK,
+          Position = new float3(0f, -4f, 0f)
+        });
+
+        harvestEvent = commands.CreateEntity();
+        commands.AddComponent(harvestEvent, new HarvestSpawnEvent
+        {
+          Id = HarvestableId.ROCK,
+          Position = new float3(2f, -4f, 0f)
+        });
+
+        harvestEvent = commands.CreateEntity();
+        commands.AddComponent(harvestEvent, new HarvestSpawnEvent
+        {
+          Id = HarvestableId.ROCK,
+          Position = new float3(0f, -4f, 2f)
+        });
       }
 
       commands.Playback(EntityManager);

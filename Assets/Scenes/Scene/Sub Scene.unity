@@ -207,7 +207,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: MinerEngine::Miner.Engine.Equippable.EquippablePrefabAuthoring
   EquippablePrefab: {fileID: 1000000000000000000, guid: 9d5a5a1c9d1c4cb8a4c73db4f0e2b9a1, type: 3}
-  Slot: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

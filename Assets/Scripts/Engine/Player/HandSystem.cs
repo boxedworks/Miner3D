@@ -13,6 +13,8 @@ namespace Miner.Engine.Player
   }
 
   [BurstCompile]
+  [UpdateInGroup(typeof(SimulationSystemGroup))]
+  [UpdateBefore(typeof(TransformSystemGroup))]
   [UpdateAfter(typeof(CameraSystem))]
   public partial class HandSystem : SystemBase
   {
@@ -32,15 +34,14 @@ namespace Miner.Engine.Player
 
       Dependency = new HandMovementJob
       {
-        CameraOffset = camera.Offset,
         CameraPitch = camera.Pitch,
         MovementAmount = movementAmount,
         DeltaTime = SystemAPI.Time.DeltaTime,
         PositionSmoothing = 12f,
         Time = (float)SystemAPI.Time.ElapsedTime,
         ForwardDistance = 0.8f,
-        SideDistance = 0.4f,
-        VerticalOffset = -0.2f,
+        SideDistance = 0.43f,
+        VerticalOffset = -0.25f,
         ForwardSwayAmount = 0.08f,
         VerticalSwayAmount = 0.04f,
         SwayFrequency = 8f
@@ -50,7 +51,6 @@ namespace Miner.Engine.Player
     [BurstCompile]
     private partial struct HandMovementJob : IJobEntity
     {
-      public float3 CameraOffset;
       public float CameraPitch;
       public float MovementAmount;
       public float DeltaTime;
@@ -76,7 +76,7 @@ namespace Miner.Engine.Player
           MovementAmount *
           hand.Side;
         var localOffset = new float3(0f, 0f, -0.25f);
-        var targetPosition = CameraOffset +
+        var targetPosition =
           forward * (ForwardDistance + forwardSway) +
           right * (hand.Side * SideDistance) +
           up * (VerticalOffset + verticalSway) +

@@ -1,7 +1,3 @@
-
 namespace Miner.Engine.Harvestable
 {
-
-
-
 }

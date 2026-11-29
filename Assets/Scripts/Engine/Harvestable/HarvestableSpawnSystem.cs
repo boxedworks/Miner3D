@@ -1,32 +1,56 @@
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Transforms;
 
 namespace Miner.Engine.Harvestable
 {
   public struct HarvestableComponent : IComponentData
   {
+    public HarvestableId Id;
   }
 
+  [BurstCompile]
   public partial class HarvestableSpawnSystem : SystemBase
   {
     protected override void OnCreate()
     {
       RequireForUpdate<HarvestablePrefabComponent>();
+      RequireForUpdate<HarvestableDefinition>();
     }
 
     [BurstCompile]
     protected override void OnUpdate()
     {
+      var definitions = SystemAPI.GetSingletonBuffer<HarvestableDefinition>(true);
       using var commands = new EntityCommandBuffer(Allocator.Temp);
-      foreach (var prefabComponent in SystemAPI.Query<HarvestablePrefabComponent>())
+
+      foreach (var (spawnEvent, eventEntity) in SystemAPI
+        .Query<RefRO<HarvestSpawnEvent>>()
+        .WithEntityAccess())
       {
-        var entity = commands.Instantiate(prefabComponent.Value);
-        commands.AddComponent<HarvestableComponent>(entity);
+        foreach (var definition in definitions)
+        {
+          if (definition.Id != spawnEvent.ValueRO.Id)
+          {
+            continue;
+          }
+
+          var entity = commands.Instantiate(definition.Prefab);
+          commands.SetComponent(
+            entity,
+            LocalTransform.FromPosition(spawnEvent.ValueRO.Position));
+          commands.AddComponent(entity, new HarvestableComponent
+          {
+            Id = definition.Id
+          });
+          break;
+        }
+
+        commands.DestroyEntity(eventEntity);
       }
 
       commands.Playback(EntityManager);
-      Enabled = false;
     }
   }
 }

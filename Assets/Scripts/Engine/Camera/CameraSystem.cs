@@ -1,3 +1,4 @@
+using Miner.Engine.Player;
 using Miner.Engine.Input;
 using Unity.Entities;
 using Unity.Burst;
@@ -37,9 +38,20 @@ namespace Miner.Engine.Camera
     protected override void OnUpdate()
     {
       var inputState = SystemAPI.GetSingleton<InputState>();
+      var playerPosition = float3.zero;
+      foreach (var transform in SystemAPI.Query<RefRO<LocalTransform>>()
+        .WithAll<PlayerComponent>())
+      {
+        playerPosition = transform.ValueRO.Position;
+        break;
+      }
+
       var job = new CameraMovementJob
       {
         MouseDelta = inputState.MouseDelta,
+        PlayerPosition = playerPosition,
+        DeltaTime = SystemAPI.Time.DeltaTime,
+        FollowSmoothing = 12f,
         Sensitivity = 0.0025f,
         MinPitch = math.radians(-89f),
         MaxPitch = math.radians(89f)
@@ -69,9 +81,12 @@ namespace Miner.Engine.Camera
       public float MinPitch;
       public float MaxPitch;
 
+      public float3 PlayerPosition;
+      public float DeltaTime;
+      public float FollowSmoothing;
+
       private void Execute(ref LocalTransform localTransform, ref FollowCameraComponent camera)
       {
-        camera.Position = localTransform.Position + camera.Offset;
         localTransform.Rotation = math.mul(
           quaternion.RotateY(MouseDelta.x * Sensitivity),
           localTransform.Rotation);
@@ -82,6 +97,10 @@ namespace Miner.Engine.Camera
         camera.Rotation = math.mul(
           localTransform.Rotation,
           quaternion.RotateX(camera.Pitch));
+        var targetPosition = PlayerPosition + camera.Offset;
+        var smoothing = 1f - math.exp(-FollowSmoothing * DeltaTime);
+        camera.Position = math.lerp(camera.Position, targetPosition, smoothing);
+        localTransform.Position = camera.Position - PlayerPosition;
       }
     }
   }

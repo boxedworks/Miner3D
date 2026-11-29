@@ -1,3 +1,4 @@
+using Miner.Engine.Player;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -5,50 +6,82 @@ using Unity.Transforms;
 
 namespace Miner.Engine.Equippable
 {
-
   [BurstCompile]
   public partial class EquippableSpawnSystem : SystemBase
   {
     protected override void OnCreate()
     {
       RequireForUpdate<EquippablePrefabComponent>();
-      RequireForUpdate<Player.HandComponent>();
+      RequireForUpdate<EquippableDefinition>();
+      RequireForUpdate<HandComponent>();
     }
 
     [BurstCompile]
     protected override void OnUpdate()
     {
+      var leftHand = Entity.Null;
       var rightHand = Entity.Null;
-      var firstHand = Entity.Null;
       foreach (var (hand, entity) in SystemAPI
-        .Query<RefRO<Player.HandComponent>>()
+        .Query<RefRO<HandComponent>>()
         .WithEntityAccess())
       {
-        firstHand = firstHand == Entity.Null ? entity : firstHand;
-        if (hand.ValueRO.Side > 0f)
+        if (hand.ValueRO.Side < 0f)
+        {
+          leftHand = entity;
+        }
+        else if (hand.ValueRO.Side > 0f)
         {
           rightHand = entity;
         }
       }
 
-      var handEntity = rightHand != Entity.Null ? rightHand : firstHand;
+      var definitions = SystemAPI.GetSingletonBuffer<EquippableDefinition>(true);
       using var commands = new EntityCommandBuffer(Allocator.Temp);
-      foreach (var prefabComponent in SystemAPI.Query<EquippablePrefabComponent>())
-      {
-        var entity = commands.Instantiate(prefabComponent.Value);
-        commands.AddComponent(entity, new EquippableComponent
-        {
-          Slot = prefabComponent.Slot
-        });
 
-        if (prefabComponent.Slot == EquipSlot.HAND)
+      foreach (var (equipEvent, eventEntity) in SystemAPI
+        .Query<RefRO<EquipEvent>>()
+        .WithEntityAccess())
+      {
+        var targetHand = equipEvent.ValueRO.Hand == EquipHand.LEFT
+          ? leftHand
+          : rightHand;
+
+        if (targetHand == Entity.Null)
         {
-          commands.AddComponent(entity, new Parent { Value = handEntity });
+          continue;
         }
+
+        foreach (var (equippable, parent, entity) in SystemAPI
+          .Query<RefRO<EquippableComponent>, RefRO<Parent>>()
+          .WithEntityAccess())
+        {
+          if (parent.ValueRO.Value == targetHand)
+          {
+            commands.DestroyEntity(entity);
+          }
+        }
+
+        foreach (var definition in definitions)
+        {
+          if (definition.Id != equipEvent.ValueRO.Id)
+          {
+            continue;
+          }
+
+          var entity = commands.Instantiate(definition.Prefab);
+          commands.AddComponent(entity, new EquippableComponent
+          {
+            Id = definition.Id,
+            Slot = definition.Slot
+          });
+          commands.AddComponent(entity, new Parent { Value = targetHand });
+          break;
+        }
+
+        commands.DestroyEntity(eventEntity);
       }
 
       commands.Playback(EntityManager);
-      Enabled = false;
     }
   }
 }

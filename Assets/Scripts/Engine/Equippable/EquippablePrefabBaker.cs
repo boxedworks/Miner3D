@@ -1,3 +1,4 @@
+using System;
 using Unity.Entities;
 using UnityEngine;
 
@@ -5,8 +6,13 @@ namespace Miner.Engine.Equippable
 {
   public struct EquippablePrefabComponent : IComponentData
   {
-    public Entity Value;
+  }
+
+  public struct EquippableDefinition : IBufferElementData
+  {
+    public EquippableId Id;
     public EquipSlot Slot;
+    public Entity Prefab;
   }
 
   public class EquippablePrefabBaker : Baker<EquippablePrefabAuthoring>
@@ -14,11 +20,35 @@ namespace Miner.Engine.Equippable
     public override void Bake(EquippablePrefabAuthoring authoring)
     {
       var entity = GetEntity(TransformUsageFlags.None);
-      AddComponent(entity, new EquippablePrefabComponent
+      AddComponent<EquippablePrefabComponent>(entity);
+
+      var definitions = AddBuffer<EquippableDefinition>(entity);
+      var catalogRoot = authoring.EquippablePrefab.transform;
+
+      foreach (Transform slotGroup in catalogRoot)
       {
-        Value = GetEntity(authoring.PickaxePrefab, TransformUsageFlags.Dynamic),
-        Slot = authoring.PixkaxeSlot
-      });
+        if (!Enum.TryParse(slotGroup.name, true, out EquipSlot slot) ||
+          slot == EquipSlot.NONE)
+        {
+          continue;
+        }
+
+        foreach (Transform equippable in slotGroup)
+        {
+          if (!Enum.TryParse(equippable.name, true, out EquippableId id) ||
+            id == EquippableId.NONE)
+          {
+            continue;
+          }
+
+          definitions.Add(new EquippableDefinition
+          {
+            Id = id,
+            Slot = slot,
+            Prefab = GetEntity(equippable.gameObject, TransformUsageFlags.Dynamic)
+          });
+        }
+      }
     }
   }
 }
