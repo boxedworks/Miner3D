@@ -72,7 +72,8 @@ namespace Miner.Engine.Equippable
           commands.AddComponent(entity, new EquippableComponent
           {
             Id = definition.Id,
-            Slot = definition.Slot
+            Slot = definition.Slot,
+            UseType = definition.UseType
           });
           commands.AddComponent(entity, new Parent { Value = targetHand });
           break;

@@ -12,6 +12,7 @@ namespace Miner.Engine.Equippable
   {
     public EquippableId Id;
     public EquipSlot Slot;
+    public EquippableUseType UseType;
     public Entity Prefab;
   }
 
@@ -45,6 +46,7 @@ namespace Miner.Engine.Equippable
           {
             Id = id,
             Slot = slot,
+            UseType = EquippableUseCatalog.GetUseType(id),
             Prefab = GetEntity(equippable.gameObject, TransformUsageFlags.Dynamic)
           });
         }

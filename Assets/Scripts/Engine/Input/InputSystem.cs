@@ -4,13 +4,6 @@ using UnityEngine.InputSystem;
 
 namespace Miner.Engine.Input
 {
-  public struct InputState : IComponentData
-  {
-    public float Horizontal;
-    public float Vertical;
-    public float2 MouseDelta;
-  }
-
   public partial class InputSystem : SystemBase
   {
     protected override void OnCreate()
@@ -36,6 +29,10 @@ namespace Miner.Engine.Input
       inputState.ValueRW.MouseDelta = mouse == null
         ? float2.zero
         : mouse.delta.ReadValue();
+      inputState.ValueRW.JumpPressed = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+      inputState.ValueRW.JumpHeld = keyboard != null && keyboard.spaceKey.isPressed;
+      inputState.ValueRW.LeftUseHeld = mouse != null && mouse.leftButton.isPressed;
+      inputState.ValueRW.RightUseHeld = mouse != null && mouse.rightButton.isPressed;
     }
   }
 }

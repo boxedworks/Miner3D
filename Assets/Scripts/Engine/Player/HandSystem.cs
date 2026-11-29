@@ -1,4 +1,5 @@
 using Miner.Engine.Camera;
+using Miner.Engine.Equippable;
 using Miner.Engine.Input;
 using Unity.Burst;
 using Unity.Entities;
@@ -10,6 +11,12 @@ namespace Miner.Engine.Player
   public struct HandComponent : IComponentData
   {
     public float Side;
+    public bool IsUsing;
+    public float UseElapsed;
+    public float UseDuration;
+    public float UseCooldownDuration;
+    public bool UseEffectTriggered;
+    public EquippableUseType UseType;
   }
 
   [BurstCompile]
@@ -81,10 +88,64 @@ namespace Miner.Engine.Player
           right * (hand.Side * SideDistance) +
           up * (VerticalOffset + verticalSway) +
           math.mul(cameraRotation, localOffset);
+        var targetRotation = cameraRotation;
+
+        if (hand.IsUsing && hand.UseType == EquippableUseType.PICKAXE_SWING)
+        {
+          var towardCenter = -right * hand.Side;
+          var readyPosition = up * 0.2f - forward * 0.2f;
+          var followThroughPosition =
+            -up * 0.2f + forward * 0.25f + towardCenter * 0.3f;
+          float swingAngle;
+          float3 swingOffset;
+
+          if (hand.UseElapsed < hand.UseDuration)
+          {
+            var progress = math.saturate(hand.UseElapsed / hand.UseDuration);
+            if (progress < 0.8f)
+            {
+              var raiseProgress = progress / 0.8f;
+              swingAngle = SmoothStep(0f, -95f, raiseProgress);
+              swingOffset = math.lerp(float3.zero, readyPosition, SmoothStep01(raiseProgress));
+            }
+            else
+            {
+              var downProgress = (progress - 0.8f) / 0.2f;
+              swingAngle = SmoothStep(-95f, 110f, downProgress);
+              swingOffset = math.lerp(readyPosition, followThroughPosition, SmoothStep01(downProgress));
+            }
+          }
+          else
+          {
+            var cooldownProgress = math.saturate(
+              (hand.UseElapsed - hand.UseDuration) / hand.UseCooldownDuration);
+            var smoothCooldownProgress = SmoothStep01(cooldownProgress);
+            swingAngle = math.lerp(110f, 0f, smoothCooldownProgress);
+            swingOffset = math.lerp(
+              followThroughPosition,
+              float3.zero,
+              smoothCooldownProgress);
+          }
+
+          targetPosition += swingOffset;
+          targetRotation = math.mul(cameraRotation, quaternion.RotateX(math.radians(swingAngle)));
+        }
+
         var smoothing = 1f - math.exp(-PositionSmoothing * DeltaTime);
 
         transform.Position = math.lerp(transform.Position, targetPosition, smoothing);
-        transform.Rotation = cameraRotation;
+        transform.Rotation = targetRotation;
+      }
+
+      private static float SmoothStep(float start, float end, float t)
+      {
+        return math.lerp(start, end, SmoothStep01(t));
+      }
+
+      private static float SmoothStep01(float t)
+      {
+        t = math.saturate(t);
+        return t * t * (3f - 2f * t);
       }
     }
   }
