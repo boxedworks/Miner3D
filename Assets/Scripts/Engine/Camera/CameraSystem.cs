@@ -56,7 +56,7 @@ namespace Miner.Engine.Camera
       {
         MouseDelta = inputState.MouseDelta,
         PlayerPosition = playerPosition,
-        BobOffset = math.sin(footstepState.Phase) * 0.5f * movementAmount,
+        BobOffset = math.sin(footstepState.Phase) * 0.1f * movementAmount,
         DeltaTime = SystemAPI.Time.DeltaTime,
         FollowSmoothing = 12f,
         Sensitivity = 0.0025f,

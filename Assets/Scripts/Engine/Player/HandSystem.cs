@@ -17,6 +17,7 @@ namespace Miner.Engine.Player
     public float UseCooldownDuration;
     public bool UseEffectTriggered;
     public EquippableUseType UseType;
+    public float SwayPhase;
   }
 
   [BurstCompile]
@@ -30,6 +31,7 @@ namespace Miner.Engine.Player
       RequireForUpdate<FollowCameraComponent>();
       RequireForUpdate<InputState>();
       RequireForUpdate<HandComponent>();
+      RequireForUpdate<PlayerComponent>();
     }
 
     [BurstCompile]
@@ -38,14 +40,16 @@ namespace Miner.Engine.Player
       var camera = SystemAPI.GetSingleton<FollowCameraComponent>();
       var input = SystemAPI.GetSingleton<InputState>();
       var movementAmount = math.saturate(math.length(new float2(input.Horizontal, input.Vertical)));
+      var player = SystemAPI.GetSingleton<PlayerComponent>();
 
       Dependency = new HandMovementJob
       {
         CameraPitch = camera.Pitch,
         MovementAmount = movementAmount,
+        Grounded = player.IsGrounded,
+        LandBobTime = player.LandBobTime,
         DeltaTime = SystemAPI.Time.DeltaTime,
         PositionSmoothing = 12f,
-        Time = (float)SystemAPI.Time.ElapsedTime,
         ForwardDistance = 0.8f,
         SideDistance = 0.43f,
         VerticalOffset = -0.25f,
@@ -60,9 +64,10 @@ namespace Miner.Engine.Player
     {
       public float CameraPitch;
       public float MovementAmount;
+      public bool Grounded;
+      public float LandBobTime;
       public float DeltaTime;
       public float PositionSmoothing;
-      public float Time;
       public float ForwardDistance;
       public float SideDistance;
       public float VerticalOffset;
@@ -70,69 +75,124 @@ namespace Miner.Engine.Player
       public float VerticalSwayAmount;
       public float SwayFrequency;
 
-      private void Execute(ref LocalTransform transform, in HandComponent hand)
+      private void Execute(ref LocalTransform transform, ref HandComponent hand)
       {
         var cameraRotation = quaternion.RotateX(CameraPitch);
         var forward = math.mul(cameraRotation, new float3(0f, 0f, 1f));
         var right = math.mul(cameraRotation, new float3(1f, 0f, 0f));
         var up = math.mul(cameraRotation, new float3(0f, 1f, 0f));
-        var sway = math.sin(Time * SwayFrequency) * MovementAmount;
+        UpdateSwayPhase(ref hand);
+
+        var targetPosition = CalculateTargetPosition(
+          cameraRotation,
+          forward,
+          right,
+          up,
+          hand);
+        var targetRotation = cameraRotation;
+        ApplyEquippableAnimation(
+          ref targetPosition,
+          ref targetRotation,
+          cameraRotation,
+          forward,
+          right,
+          up,
+          hand);
+
+        ApplyTransform(ref transform, targetPosition, targetRotation);
+      }
+
+      private void UpdateSwayPhase(ref HandComponent hand)
+      {
+        var swayFrequency = SwayFrequency * (Grounded ? 1f : 0.1f);
+        hand.SwayPhase = math.fmod(
+          hand.SwayPhase + swayFrequency * DeltaTime,
+          math.PI * 2f);
+      }
+
+      private float3 CalculateTargetPosition(
+        quaternion cameraRotation,
+        float3 forward,
+        float3 right,
+        float3 up,
+        HandComponent hand)
+      {
+        var landBobProgress = math.saturate(1f - LandBobTime / 0.3f);
+        var landBobOffset = -math.sin(landBobProgress * math.PI) * 0.2f;
+        var sway = math.sin(hand.SwayPhase) * MovementAmount;
         var forwardSway = sway * ForwardSwayAmount * hand.Side;
-        var verticalSway = math.cos(Time * SwayFrequency) *
+        var verticalSway = math.cos(hand.SwayPhase) *
           VerticalSwayAmount *
           MovementAmount *
           hand.Side;
         var localOffset = new float3(0f, 0f, -0.25f);
-        var targetPosition =
+
+        return
           forward * (ForwardDistance + forwardSway) +
           right * (hand.Side * SideDistance) +
-          up * (VerticalOffset + verticalSway) +
+          up * (VerticalOffset + verticalSway + landBobOffset) +
           math.mul(cameraRotation, localOffset);
-        var targetRotation = cameraRotation;
+      }
 
-        if (hand.IsUsing && hand.UseType == EquippableUseType.PICKAXE_SWING)
+      private void ApplyEquippableAnimation(
+        ref float3 targetPosition,
+        ref quaternion targetRotation,
+        quaternion cameraRotation,
+        float3 forward,
+        float3 right,
+        float3 up,
+        HandComponent hand)
+      {
+        if (!hand.IsUsing || hand.UseType != EquippableUseType.PICKAXE_SWING)
+          return;
+
+        var towardCenter = -right * hand.Side;
+        var readyPosition = up * 0.2f - forward * 0.2f;
+        var followThroughPosition =
+          -up * 0.2f + forward * 0.25f + towardCenter * 0.45f;
+        var swingAngle = 0f;
+        var swingOffset = float3.zero;
+
+        if (hand.UseElapsed < hand.UseDuration)
         {
-          var towardCenter = -right * hand.Side;
-          var readyPosition = up * 0.2f - forward * 0.2f;
-          var followThroughPosition =
-            -up * 0.2f + forward * 0.25f + towardCenter * 0.3f;
-          float swingAngle;
-          float3 swingOffset;
-
-          if (hand.UseElapsed < hand.UseDuration)
+          var progress = math.saturate(hand.UseElapsed / hand.UseDuration);
+          if (progress < 0.8f)
           {
-            var progress = math.saturate(hand.UseElapsed / hand.UseDuration);
-            if (progress < 0.8f)
-            {
-              var raiseProgress = progress / 0.8f;
-              swingAngle = SmoothStep(0f, -95f, raiseProgress);
-              swingOffset = math.lerp(float3.zero, readyPosition, SmoothStep01(raiseProgress));
-            }
-            else
-            {
-              var downProgress = (progress - 0.8f) / 0.2f;
-              swingAngle = SmoothStep(-95f, 110f, downProgress);
-              swingOffset = math.lerp(readyPosition, followThroughPosition, SmoothStep01(downProgress));
-            }
+            var raiseProgress = progress / 0.8f;
+            swingAngle = SmoothStep(0f, -95f, raiseProgress);
+            swingOffset = math.lerp(float3.zero, readyPosition, SmoothStep01(raiseProgress));
           }
           else
           {
-            var cooldownProgress = math.saturate(
-              (hand.UseElapsed - hand.UseDuration) / hand.UseCooldownDuration);
-            var smoothCooldownProgress = SmoothStep01(cooldownProgress);
-            swingAngle = math.lerp(110f, 0f, smoothCooldownProgress);
-            swingOffset = math.lerp(
-              followThroughPosition,
-              float3.zero,
-              smoothCooldownProgress);
+            var downProgress = (progress - 0.8f) / 0.2f;
+            swingAngle = SmoothStep(-95f, 110f, downProgress);
+            swingOffset = math.lerp(readyPosition, followThroughPosition, SmoothStep01(downProgress));
           }
-
-          targetPosition += swingOffset;
-          targetRotation = math.mul(cameraRotation, quaternion.RotateX(math.radians(swingAngle)));
+        }
+        else
+        {
+          var cooldownProgress = math.saturate(
+            (hand.UseElapsed - hand.UseDuration) / hand.UseCooldownDuration);
+          var smoothCooldownProgress = SmoothStep01(cooldownProgress);
+          swingAngle = math.lerp(110f, 0f, smoothCooldownProgress);
+          swingOffset = math.lerp(
+            followThroughPosition,
+            float3.zero,
+            smoothCooldownProgress);
         }
 
-        var smoothing = 1f - math.exp(-PositionSmoothing * DeltaTime);
+        targetPosition += swingOffset;
+        targetRotation = math.mul(
+          cameraRotation,
+          quaternion.RotateX(math.radians(swingAngle)));
+      }
 
+      private void ApplyTransform(
+        ref LocalTransform transform,
+        float3 targetPosition,
+        quaternion targetRotation)
+      {
+        var smoothing = 1f - math.exp(-PositionSmoothing * DeltaTime);
         transform.Position = math.lerp(transform.Position, targetPosition, smoothing);
         transform.Rotation = targetRotation;
       }
@@ -148,5 +208,6 @@ namespace Miner.Engine.Player
         return t * t * (3f - 2f * t);
       }
     }
+
   }
 }

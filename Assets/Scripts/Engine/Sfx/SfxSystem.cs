@@ -82,7 +82,7 @@ namespace Miner.Engine.Sfx
       }
 
       audioSourcePool = new AudioSourcePool(
-        authoring.transform,
+        new GameObject("AudioSourcePool").transform,
         authoring.InitialAudioSourcePoolSize);
       initialized = true;
       return true;

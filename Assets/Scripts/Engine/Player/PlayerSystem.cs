@@ -38,7 +38,8 @@ namespace Miner.Engine.Player
 
       Dependency = new PlayerMovementJob
       {
-        Movement = right * inputState.Horizontal + forward * inputState.Vertical,
+        ForwardMovement = forward * inputState.Vertical,
+        RightMovement = right * inputState.Horizontal,
         Speed = 5f,
         JumpPressed = inputState.JumpPressed,
         JumpHeld = inputState.JumpHeld,
@@ -53,9 +54,12 @@ namespace Miner.Engine.Player
       private const float JumpVelocity = 2f;
       private const float JumpHoldAcceleration = 10f;
       private const float MaxJumpHoldTime = 0.18f;
-      private const float JumpBufferDuration = 0.15f;
+      private const float JumpBufferDuration = 0.3f;
+      private const float LandBobDuration = 0.3f;
+      private static readonly float3 PlayerBoxHalfExtents = new(0.5f, 0.95f, 0.5f);
 
-      public float3 Movement;
+      public float3 ForwardMovement;
+      public float3 RightMovement;
       public float Speed;
       public bool JumpPressed;
       public bool JumpHeld;
@@ -69,16 +73,52 @@ namespace Miner.Engine.Player
         in LocalTransform transform,
         in Entity entity)
       {
-        velocity.Linear.x = Movement.x * Speed;
-        velocity.Linear.z = Movement.z * Speed;
+        ApplyMovement(ref velocity, transform.Position, entity);
+        ApplyJump(ref velocity, ref player, transform.Position, entity);
 
-        var grounded = IsGrounded(transform.Position, entity);
+        mass.InverseInertia = float3.zero;
+      }
+
+      private void ApplyMovement(
+        ref PhysicsVelocity velocity,
+        float3 position,
+        Entity entity)
+      {
+        var forwardDisplacement = ForwardMovement * Speed * DeltaTime;
+        var rightDisplacement = RightMovement * Speed * DeltaTime;
+        var movementPosition = position;
+        var horizontalVelocity = float3.zero;
+
+        if (CanMove(movementPosition, entity, forwardDisplacement))
+        {
+          horizontalVelocity += ForwardMovement * Speed;
+          movementPosition += forwardDisplacement;
+        }
+
+        if (CanMove(movementPosition, entity, rightDisplacement))
+          horizontalVelocity += RightMovement * Speed;
+
+        velocity.Linear.x = horizontalVelocity.x;
+        velocity.Linear.z = horizontalVelocity.z;
+      }
+
+      private void ApplyJump(
+        ref PhysicsVelocity velocity,
+        ref PlayerComponent player,
+        float3 position,
+        Entity entity)
+      {
+        var wasGrounded = player.IsGrounded;
+        player.IsGrounded = IsGrounded(position, entity);
+        player.LandBobTime = player.IsGrounded && !wasGrounded
+          ? LandBobDuration
+          : math.max(0f, player.LandBobTime - DeltaTime);
         if (JumpPressed)
           player.JumpBufferTime = JumpBufferDuration;
         else
           player.JumpBufferTime = math.max(0f, player.JumpBufferTime - DeltaTime);
 
-        if (grounded && player.JumpBufferTime > 0f)
+        if (player.IsGrounded && player.JumpBufferTime > 0f)
         {
           velocity.Linear.y = JumpVelocity;
           player.JumpHoldTime = 0f;
@@ -94,8 +134,28 @@ namespace Miner.Engine.Player
         {
           player.JumpHoldTime = MaxJumpHoldTime;
         }
+      }
 
-        mass.InverseInertia = float3.zero;
+      private bool CanMove(float3 position, Entity playerEntity, float3 displacement)
+      {
+        var distance = math.length(displacement);
+        if (distance <= 0f)
+          return true;
+
+        var collector = new MovementCollector
+        {
+          PlayerEntity = playerEntity,
+          MaxFraction = 1f
+        };
+
+        return !CollisionWorld.BoxCastCustom(
+          position,
+          quaternion.identity,
+          PlayerBoxHalfExtents,
+          displacement / distance,
+          distance,
+          ref collector,
+          CollisionFilter.Default);
       }
 
       private bool IsGrounded(float3 position, Entity playerEntity)
@@ -114,6 +174,23 @@ namespace Miner.Engine.Player
           0.1f,
           ref collector,
           CollisionFilter.Default);
+      }
+    }
+
+    private struct MovementCollector : ICollector<ColliderCastHit>
+    {
+      public Entity PlayerEntity;
+      public float MaxFraction { get; set; }
+      public bool EarlyOutOnFirstHit => true;
+      public int NumHits { get; private set; }
+
+      public bool AddHit(ColliderCastHit hit)
+      {
+        if (hit.Entity == PlayerEntity)
+          return false;
+
+        NumHits++;
+        return true;
       }
     }
 
