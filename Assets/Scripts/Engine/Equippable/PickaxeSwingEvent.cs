@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Miner.Engine.Sfx;
 
 namespace Miner.Engine.Equippable
 {

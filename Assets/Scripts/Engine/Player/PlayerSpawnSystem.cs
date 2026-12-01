@@ -58,21 +58,21 @@ namespace Miner.Engine.Player
         commands.AddComponent(harvestEvent, new HarvestSpawnEvent
         {
           Id = HarvestableId.ROCK,
-          Position = new float3(0f, -4f, 0f)
+          Position = new float3(0f, -4.33f, 0f)
         });
 
         harvestEvent = commands.CreateEntity();
         commands.AddComponent(harvestEvent, new HarvestSpawnEvent
         {
           Id = HarvestableId.ROCK,
-          Position = new float3(2f, -4f, 0f)
+          Position = new float3(2f, -4.33f, 0f)
         });
 
         harvestEvent = commands.CreateEntity();
         commands.AddComponent(harvestEvent, new HarvestSpawnEvent
         {
           Id = HarvestableId.ROCK,
-          Position = new float3(0f, -4f, 2f)
+          Position = new float3(0f, -4.33f, 2f)
         });
       }
 

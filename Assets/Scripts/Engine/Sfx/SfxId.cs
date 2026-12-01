@@ -5,9 +5,13 @@ namespace Miner.Engine.Sfx
     NONE,
 
     // Character
+    JUMP,
+
     FOOTSTEP,
+    FOOTSTEP_LAND,
 
     // Pickaxe
-    PICKAXE_SWING
+    PICKAXE_SWING,
+    PICKAXE_HIT,
   }
 }

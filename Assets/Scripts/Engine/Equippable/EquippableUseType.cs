@@ -3,6 +3,7 @@ namespace Miner.Engine.Equippable
   public enum EquippableUseType
   {
     NONE,
+
     PICKAXE_SWING
   }
 

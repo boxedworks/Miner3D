@@ -4,6 +4,7 @@ using Miner.Engine.Input;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Physics;
 using Unity.Transforms;
 
 namespace Miner.Engine.Player
@@ -16,6 +17,7 @@ namespace Miner.Engine.Player
     public float UseDuration;
     public float UseCooldownDuration;
     public bool UseEffectTriggered;
+    public bool SwingSfxTriggered;
     public EquippableUseType UseType;
     public float SwayPhase;
   }
@@ -41,12 +43,21 @@ namespace Miner.Engine.Player
       var input = SystemAPI.GetSingleton<InputState>();
       var movementAmount = math.saturate(math.length(new float2(input.Horizontal, input.Vertical)));
       var player = SystemAPI.GetSingleton<PlayerComponent>();
+      var verticalVelocity = 0f;
+
+      foreach (var playerVelocity in SystemAPI.Query<RefRO<PhysicsVelocity>>()
+        .WithAll<PlayerComponent>())
+      {
+        verticalVelocity = playerVelocity.ValueRO.Linear.y;
+        break;
+      }
 
       Dependency = new HandMovementJob
       {
         CameraPitch = camera.Pitch,
         MovementAmount = movementAmount,
         Grounded = player.IsGrounded,
+        VerticalVelocity = verticalVelocity,
         LandBobTime = player.LandBobTime,
         DeltaTime = SystemAPI.Time.DeltaTime,
         PositionSmoothing = 12f,
@@ -65,6 +76,7 @@ namespace Miner.Engine.Player
       public float CameraPitch;
       public float MovementAmount;
       public bool Grounded;
+      public float VerticalVelocity;
       public float LandBobTime;
       public float DeltaTime;
       public float PositionSmoothing;
@@ -88,7 +100,8 @@ namespace Miner.Engine.Player
           forward,
           right,
           up,
-          hand);
+          hand,
+          VerticalVelocity);
         var targetRotation = cameraRotation;
         ApplyEquippableAnimation(
           ref targetPosition,
@@ -115,10 +128,14 @@ namespace Miner.Engine.Player
         float3 forward,
         float3 right,
         float3 up,
-        HandComponent hand)
+        HandComponent hand,
+        float verticalVelocity)
       {
         var landBobProgress = math.saturate(1f - LandBobTime / 0.3f);
         var landBobOffset = -math.sin(landBobProgress * math.PI) * 0.2f;
+        var airVerticalOffset = Grounded
+          ? 0f
+          : math.clamp(-verticalVelocity * 0.1f, -0.1f, 0.04f);
         var sway = math.sin(hand.SwayPhase) * MovementAmount;
         var forwardSway = sway * ForwardSwayAmount * hand.Side;
         var verticalSway = math.cos(hand.SwayPhase) *
@@ -130,7 +147,7 @@ namespace Miner.Engine.Player
         return
           forward * (ForwardDistance + forwardSway) +
           right * (hand.Side * SideDistance) +
-          up * (VerticalOffset + verticalSway + landBobOffset) +
+          up * (VerticalOffset + verticalSway + airVerticalOffset + landBobOffset) +
           math.mul(cameraRotation, localOffset);
       }
 

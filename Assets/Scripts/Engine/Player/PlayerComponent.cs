@@ -8,5 +8,6 @@ namespace Miner.Engine.Player
     public float JumpBufferTime;
     public bool IsGrounded;
     public float LandBobTime;
+    public bool JumpStarted;
   }
 }

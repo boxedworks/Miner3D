@@ -1,7 +1,9 @@
 using Miner.Engine.Input;
 using Miner.Engine.Player;
+using Miner.Engine.Sfx;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using Unity.Transforms;
 
 namespace Miner.Engine.Equippable
@@ -30,6 +32,27 @@ namespace Miner.Engine.Equippable
         if (hand.ValueRO.IsUsing)
         {
           hand.ValueRW.UseElapsed += deltaTime;
+          if (hand.ValueRO.UseType == EquippableUseType.PICKAXE_SWING &&
+            !hand.ValueRO.SwingSfxTriggered &&
+            hand.ValueRO.UseElapsed >= hand.ValueRO.UseDuration * 0.8f)
+          {
+            var position = float3.zero;
+            if (EntityManager.HasComponent<LocalToWorld>(handEntity))
+            {
+              position = EntityManager
+                .GetComponentData<LocalToWorld>(handEntity)
+                .Position;
+            }
+
+            var eventEntity = commands.CreateEntity();
+            commands.AddComponent(eventEntity, new SfxEvent
+            {
+              Id = SfxId.PICKAXE_SWING,
+              Position = position
+            });
+            hand.ValueRW.SwingSfxTriggered = true;
+          }
+
           if (!hand.ValueRO.UseEffectTriggered &&
             hand.ValueRO.UseElapsed >= hand.ValueRO.UseDuration)
           {
@@ -56,6 +79,7 @@ namespace Miner.Engine.Equippable
           hand.ValueRW.UseDuration = 0f;
           hand.ValueRW.UseCooldownDuration = 0f;
           hand.ValueRW.UseEffectTriggered = false;
+          hand.ValueRW.SwingSfxTriggered = false;
           hand.ValueRW.UseType = EquippableUseType.NONE;
           continue;
         }
@@ -85,6 +109,7 @@ namespace Miner.Engine.Equippable
           hand.ValueRW.UseCooldownDuration =
             EquippableUseCatalog.GetCooldownDuration(equippable.ValueRO.UseType);
           hand.ValueRW.UseEffectTriggered = false;
+          hand.ValueRW.SwingSfxTriggered = false;
           break;
         }
       }

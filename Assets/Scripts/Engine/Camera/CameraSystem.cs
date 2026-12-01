@@ -78,6 +78,8 @@ namespace Miner.Engine.Camera
           cameraComponent.Rotation.value.y,
           cameraComponent.Rotation.value.z,
           cameraComponent.Rotation.value.w));
+
+      UnityEngine.GameObject.Find("PlayerMesh").transform.position = cameraComponent.Position + new float3(0f, -1f, 0f);
     }
 
     [BurstCompile]

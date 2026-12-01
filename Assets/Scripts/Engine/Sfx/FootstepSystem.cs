@@ -75,8 +75,14 @@ namespace Miner.Engine.Sfx
 
       if (!state.ValueRO.WasGrounded)
       {
-        CreateFootstepEvent(ref commands, playerPosition);
         state.ValueRW.Phase = 0f;
+
+        var eventEntity = commands.CreateEntity();
+        commands.AddComponent(eventEntity, new SfxEvent
+        {
+          Id = SfxId.FOOTSTEP_LAND,
+          Position = playerPosition
+        });
       }
 
       state.ValueRW.WasGrounded = true;
@@ -93,23 +99,17 @@ namespace Miner.Engine.Sfx
       while (state.ValueRO.Phase >= StepPhase)
       {
         state.ValueRW.Phase -= StepPhase;
-        CreateFootstepEvent(ref commands, playerPosition);
+
+        var eventEntity = commands.CreateEntity();
+        commands.AddComponent(eventEntity, new SfxEvent
+        {
+          Id = SfxId.FOOTSTEP,
+          Position = playerPosition
+        });
       }
 
       commands.Playback(EntityManager);
       commands.Dispose();
-    }
-
-    private static void CreateFootstepEvent(
-      ref EntityCommandBuffer commands,
-      float3 position)
-    {
-      var eventEntity = commands.CreateEntity();
-      commands.AddComponent(eventEntity, new SfxEvent
-      {
-        Id = SfxId.FOOTSTEP,
-        Position = position
-      });
     }
 
     private static bool IsGrounded(

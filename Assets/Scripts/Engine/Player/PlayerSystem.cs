@@ -1,5 +1,6 @@
 using Miner.Engine.Camera;
 using Miner.Engine.Input;
+using Miner.Engine.Sfx;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -56,7 +57,7 @@ namespace Miner.Engine.Player
       private const float MaxJumpHoldTime = 0.18f;
       private const float JumpBufferDuration = 0.3f;
       private const float LandBobDuration = 0.3f;
-      private static readonly float3 PlayerBoxHalfExtents = new(0.5f, 0.95f, 0.5f);
+      private static readonly float3 PlayerBoxHalfExtents = new(0.3f, 0.95f, 0.3f);
 
       public float3 ForwardMovement;
       public float3 RightMovement;
@@ -73,7 +74,7 @@ namespace Miner.Engine.Player
         in LocalTransform transform,
         in Entity entity)
       {
-        ApplyMovement(ref velocity, transform.Position, entity);
+        ApplyMovement(ref velocity, transform.Position, transform.Rotation, entity);
         ApplyJump(ref velocity, ref player, transform.Position, entity);
 
         mass.InverseInertia = float3.zero;
@@ -82,6 +83,7 @@ namespace Miner.Engine.Player
       private void ApplyMovement(
         ref PhysicsVelocity velocity,
         float3 position,
+        quaternion rotation,
         Entity entity)
       {
         var forwardDisplacement = ForwardMovement * Speed * DeltaTime;
@@ -89,13 +91,13 @@ namespace Miner.Engine.Player
         var movementPosition = position;
         var horizontalVelocity = float3.zero;
 
-        if (CanMove(movementPosition, entity, forwardDisplacement))
+        if (CanMove(movementPosition, rotation, entity, forwardDisplacement))
         {
           horizontalVelocity += ForwardMovement * Speed;
           movementPosition += forwardDisplacement;
         }
 
-        if (CanMove(movementPosition, entity, rightDisplacement))
+        if (CanMove(movementPosition, rotation, entity, rightDisplacement))
           horizontalVelocity += RightMovement * Speed;
 
         velocity.Linear.x = horizontalVelocity.x;
@@ -108,6 +110,7 @@ namespace Miner.Engine.Player
         float3 position,
         Entity entity)
       {
+        player.JumpStarted = false;
         var wasGrounded = player.IsGrounded;
         player.IsGrounded = IsGrounded(position, entity);
         player.LandBobTime = player.IsGrounded && !wasGrounded
@@ -121,6 +124,7 @@ namespace Miner.Engine.Player
         if (player.IsGrounded && player.JumpBufferTime > 0f)
         {
           velocity.Linear.y = JumpVelocity;
+          player.JumpStarted = true;
           player.JumpHoldTime = 0f;
           player.JumpBufferTime = 0f;
         }
@@ -136,7 +140,11 @@ namespace Miner.Engine.Player
         }
       }
 
-      private bool CanMove(float3 position, Entity playerEntity, float3 displacement)
+      private bool CanMove(
+        float3 position,
+        quaternion rotation,
+        Entity playerEntity,
+        float3 displacement)
       {
         var distance = math.length(displacement);
         if (distance <= 0f)
@@ -150,7 +158,7 @@ namespace Miner.Engine.Player
 
         return !CollisionWorld.BoxCastCustom(
           position,
-          quaternion.identity,
+          rotation,
           PlayerBoxHalfExtents,
           displacement / distance,
           distance,
@@ -209,6 +217,39 @@ namespace Miner.Engine.Player
         NumHits++;
         return true;
       }
+    }
+  }
+
+  [UpdateInGroup(typeof(SimulationSystemGroup))]
+  [UpdateBefore(typeof(SfxSystem))]
+  public partial class PlayerJumpSfxSystem : SystemBase
+  {
+    protected override void OnCreate()
+    {
+      RequireForUpdate<PlayerComponent>();
+    }
+
+    protected override void OnUpdate()
+    {
+      using var commands = new EntityCommandBuffer(Allocator.Temp);
+
+      foreach (var (player, transform) in SystemAPI.Query<
+        RefRW<PlayerComponent>,
+        RefRO<LocalTransform>>())
+      {
+        if (!player.ValueRO.JumpStarted)
+          continue;
+
+        var eventEntity = commands.CreateEntity();
+        commands.AddComponent(eventEntity, new SfxEvent
+        {
+          Id = SfxId.JUMP,
+          Position = transform.ValueRO.Position
+        });
+        player.ValueRW.JumpStarted = false;
+      }
+
+      commands.Playback(EntityManager);
     }
   }
 }
