@@ -1,4 +1,4 @@
-namespace Miner.Engine.Equippable
+namespace Miner.Engine.Item
 {
   public enum EquipHand
   {

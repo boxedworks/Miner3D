@@ -1,10 +1,10 @@
 using Unity.Entities;
 
-namespace Miner.Engine.Equippable
+namespace Miner.Engine.Item
 {
   public struct EquipEvent : IComponentData
   {
-    public EquippableId Id;
+    public ItemId Id;
     public EquipHand Hand;
   }
 }

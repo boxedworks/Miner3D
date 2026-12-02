@@ -1,18 +1,18 @@
-using Miner.Engine.Player;
+using Miner.Engine.Player.Hand;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Transforms;
 
-namespace Miner.Engine.Equippable
+namespace Miner.Engine.Item
 {
   [BurstCompile]
-  public partial class EquippableSpawnSystem : SystemBase
+  public partial class ItemSpawnSystem : SystemBase
   {
     protected override void OnCreate()
     {
-      RequireForUpdate<EquippablePrefabComponent>();
-      RequireForUpdate<EquippableDefinition>();
+      RequireForUpdate<ItemPrefabComponent>();
+      RequireForUpdate<ItemDefinition>();
       RequireForUpdate<HandComponent>();
     }
 
@@ -35,7 +35,7 @@ namespace Miner.Engine.Equippable
         }
       }
 
-      var definitions = SystemAPI.GetSingletonBuffer<EquippableDefinition>(true);
+      var definitions = SystemAPI.GetSingletonBuffer<ItemDefinition>(true);
       using var commands = new EntityCommandBuffer(Allocator.Temp);
 
       foreach (var (equipEvent, eventEntity) in SystemAPI
@@ -51,8 +51,8 @@ namespace Miner.Engine.Equippable
           continue;
         }
 
-        foreach (var (equippable, parent, entity) in SystemAPI
-          .Query<RefRO<EquippableComponent>, RefRO<Parent>>()
+        foreach (var (Item, parent, entity) in SystemAPI
+          .Query<RefRO<ItemComponent>, RefRO<Parent>>()
           .WithEntityAccess())
         {
           if (parent.ValueRO.Value == targetHand)
@@ -69,7 +69,7 @@ namespace Miner.Engine.Equippable
           }
 
           var entity = commands.Instantiate(definition.Prefab);
-          commands.AddComponent(entity, new EquippableComponent
+          commands.AddComponent(entity, new ItemComponent
           {
             Id = definition.Id,
             Slot = definition.Slot,

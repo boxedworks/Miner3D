@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Miner.Engine.Equippable;
+using Miner.Engine.Item;
 using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;

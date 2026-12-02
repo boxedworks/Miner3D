@@ -7,10 +7,10 @@ using Unity.Mathematics;
 using Unity.Physics;
 using Unity.Transforms;
 
-namespace Miner.Engine.Equippable
+namespace Miner.Engine.Item
 {
   [UpdateInGroup(typeof(SimulationSystemGroup))]
-  [UpdateAfter(typeof(EquippableUseSystem))]
+  [UpdateAfter(typeof(ItemUseSystem))]
   [UpdateAfter(typeof(CameraSystem))]
   public partial class PickaxeSwingSystem : SystemBase
   {
@@ -36,11 +36,11 @@ namespace Miner.Engine.Equippable
             camera.Position,
             0.01f,
             math.mul(camera.Rotation, new float3(0f, 0f, 1f)),
-            1.5f,
+            1.6f,
             out var hit,
             collisionFilter))
         {
-          var hitDistance = math.distance(camera.Position, hit.Position);
+          //var hitDistance = math.distance(camera.Position, hit.Position);
           if (EntityManager.HasComponent<HarvestableComponent>(hit.Entity))
           {
             var damageEventEntity = commands.CreateEntity();

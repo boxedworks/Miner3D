@@ -2,11 +2,12 @@
 using Unity.Entities;
 using Unity.Burst;
 using Unity.Collections;
-using Miner.Engine.Equippable;
+using Miner.Engine.Item;
 using Miner.Engine.Harvestable;
 using Miner.Engine.Camera;
 using Unity.Mathematics;
 using Unity.Transforms;
+using Miner.Engine.Player.Hand;
 
 namespace Miner.Engine.Player
 {
@@ -50,8 +51,15 @@ namespace Miner.Engine.Player
         var equipEvent = commands.CreateEntity();
         commands.AddComponent(equipEvent, new EquipEvent
         {
-          Id = EquippableId.PICKAXE,
+          Id = ItemId.PICKAXE,
           Hand = EquipHand.RIGHT
+        });
+
+        equipEvent = commands.CreateEntity();
+        commands.AddComponent(equipEvent, new EquipEvent
+        {
+          Id = ItemId.STONE,
+          Hand = EquipHand.LEFT
         });
 
         var harvestEvent = commands.CreateEntity();

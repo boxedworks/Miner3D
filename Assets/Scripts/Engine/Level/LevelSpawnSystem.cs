@@ -4,6 +4,8 @@ using Unity.Entities;
 
 namespace Miner.Engine.Level
 {
+
+  [BurstCompile]
   public partial class LevelSpawnSystem : SystemBase
   {
     protected override void OnCreate()

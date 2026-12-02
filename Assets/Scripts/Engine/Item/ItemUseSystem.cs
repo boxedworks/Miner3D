@@ -1,17 +1,17 @@
 using Miner.Engine.Input;
-using Miner.Engine.Player;
+using Miner.Engine.Player.Hand;
 using Miner.Engine.Sfx;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace Miner.Engine.Equippable
+namespace Miner.Engine.Item
 {
   [UpdateInGroup(typeof(SimulationSystemGroup))]
   [UpdateAfter(typeof(InputSystem))]
   [UpdateBefore(typeof(HandSystem))]
-  public partial class EquippableUseSystem : SystemBase
+  public partial class ItemUseSystem : SystemBase
   {
     protected override void OnCreate()
     {
@@ -32,7 +32,7 @@ namespace Miner.Engine.Equippable
         if (hand.ValueRO.IsUsing)
         {
           hand.ValueRW.UseElapsed += deltaTime;
-          if (hand.ValueRO.UseType == EquippableUseType.PICKAXE_SWING &&
+          if (hand.ValueRO.UseType == ItemUseType.PICKAXE_SWING &&
             !hand.ValueRO.SwingSfxTriggered &&
             hand.ValueRO.UseElapsed >= hand.ValueRO.UseDuration * 0.8f)
           {
@@ -56,7 +56,7 @@ namespace Miner.Engine.Equippable
           if (!hand.ValueRO.UseEffectTriggered &&
             hand.ValueRO.UseElapsed >= hand.ValueRO.UseDuration)
           {
-            if (hand.ValueRO.UseType == EquippableUseType.PICKAXE_SWING)
+            if (hand.ValueRO.UseType == ItemUseType.PICKAXE_SWING)
             {
               var eventEntity = commands.CreateEntity();
               commands.AddComponent(eventEntity, new PickaxeSwingEvent
@@ -80,7 +80,7 @@ namespace Miner.Engine.Equippable
           hand.ValueRW.UseCooldownDuration = 0f;
           hand.ValueRW.UseEffectTriggered = false;
           hand.ValueRW.SwingSfxTriggered = false;
-          hand.ValueRW.UseType = EquippableUseType.NONE;
+          hand.ValueRW.UseType = ItemUseType.NONE;
           continue;
         }
 
@@ -92,22 +92,22 @@ namespace Miner.Engine.Equippable
           continue;
         }
 
-        foreach (var (equippable, parent) in SystemAPI
-          .Query<RefRO<EquippableComponent>, RefRO<Parent>>())
+        foreach (var (Item, parent) in SystemAPI
+          .Query<RefRO<ItemComponent>, RefRO<Parent>>())
         {
           if (parent.ValueRO.Value != handEntity ||
-            equippable.ValueRO.UseType == EquippableUseType.NONE)
+            Item.ValueRO.UseType == ItemUseType.NONE)
           {
             continue;
           }
 
           hand.ValueRW.IsUsing = true;
           hand.ValueRW.UseElapsed = 0f;
-          hand.ValueRW.UseType = equippable.ValueRO.UseType;
+          hand.ValueRW.UseType = Item.ValueRO.UseType;
           hand.ValueRW.UseDuration =
-            EquippableUseCatalog.GetUseDuration(equippable.ValueRO.UseType);
+            ItemUseCatalog.GetUseDuration(Item.ValueRO.UseType);
           hand.ValueRW.UseCooldownDuration =
-            EquippableUseCatalog.GetCooldownDuration(equippable.ValueRO.UseType);
+            ItemUseCatalog.GetCooldownDuration(Item.ValueRO.UseType);
           hand.ValueRW.UseEffectTriggered = false;
           hand.ValueRW.SwingSfxTriggered = false;
           break;

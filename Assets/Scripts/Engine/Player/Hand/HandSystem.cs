@@ -1,5 +1,5 @@
 using Miner.Engine.Camera;
-using Miner.Engine.Equippable;
+using Miner.Engine.Item;
 using Miner.Engine.Input;
 using Unity.Burst;
 using Unity.Entities;
@@ -7,20 +7,8 @@ using Unity.Mathematics;
 using Unity.Physics;
 using Unity.Transforms;
 
-namespace Miner.Engine.Player
+namespace Miner.Engine.Player.Hand
 {
-  public struct HandComponent : IComponentData
-  {
-    public float Side;
-    public bool IsUsing;
-    public float UseElapsed;
-    public float UseDuration;
-    public float UseCooldownDuration;
-    public bool UseEffectTriggered;
-    public bool SwingSfxTriggered;
-    public EquippableUseType UseType;
-    public float SwayPhase;
-  }
 
   [BurstCompile]
   [UpdateInGroup(typeof(SimulationSystemGroup))]
@@ -103,7 +91,7 @@ namespace Miner.Engine.Player
           hand,
           VerticalVelocity);
         var targetRotation = cameraRotation;
-        ApplyEquippableAnimation(
+        ApplyItemAnimation(
           ref targetPosition,
           ref targetRotation,
           cameraRotation,
@@ -151,7 +139,7 @@ namespace Miner.Engine.Player
           math.mul(cameraRotation, localOffset);
       }
 
-      private void ApplyEquippableAnimation(
+      private void ApplyItemAnimation(
         ref float3 targetPosition,
         ref quaternion targetRotation,
         quaternion cameraRotation,
@@ -160,7 +148,7 @@ namespace Miner.Engine.Player
         float3 up,
         HandComponent hand)
       {
-        if (!hand.IsUsing || hand.UseType != EquippableUseType.PICKAXE_SWING)
+        if (!hand.IsUsing || hand.UseType != ItemUseType.PICKAXE_SWING)
           return;
 
         var towardCenter = -right * hand.Side;

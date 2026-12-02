@@ -1,4 +1,5 @@
-using Miner.Engine.Equippable;
+using Miner.Engine.Item;
+using Miner.Engine.Item.Drops;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -48,6 +49,16 @@ namespace Miner.Engine.Harvestable
             {
               RemainingTime = ShakeDuration,
               BasePosition = transform.Position
+            });
+          }
+
+          for (var i = 0; i < 10; i++)
+          {
+            var itemDropEvent = commands.CreateEntity();
+            commands.AddComponent(itemDropEvent, new ItemDropEvent
+            {
+              Id = ItemId.STONE,
+              Position = transform.Position
             });
           }
         }
