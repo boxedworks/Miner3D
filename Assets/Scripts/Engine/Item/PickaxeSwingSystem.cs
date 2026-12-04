@@ -36,7 +36,7 @@ namespace Miner.Engine.Item
             camera.Position,
             0.01f,
             math.mul(camera.Rotation, new float3(0f, 0f, 1f)),
-            1.6f,
+            1.8f,
             out var hit,
             collisionFilter))
         {

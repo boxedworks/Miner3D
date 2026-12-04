@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Miner.Engine.Item;
 using Unity.Collections;
@@ -18,6 +17,12 @@ namespace Miner.Engine.Sfx
     private readonly Dictionary<SfxId, SfxData> sounds = new();
     private AudioSourcePool audioSourcePool;
     private bool initialized;
+
+    protected override void OnCreate()
+    {
+      RequireForUpdate<SfxCatalogComponent>();
+      RequireForUpdate<SfxDefinition>();
+    }
 
     protected override void OnUpdate()
     {
@@ -53,37 +58,31 @@ namespace Miner.Engine.Sfx
 
     private bool TryInitialize()
     {
-      var authoring = UnityEngine.Object.FindAnyObjectByType<SfxPrefabAuthoring>();
-      if (authoring == null || authoring.SfxPrefab == null)
+      if (!SystemAPI.TryGetSingleton<SfxCatalogComponent>(out var catalog))
       {
         return false;
       }
 
-      foreach (Transform sfx in authoring.SfxPrefab.transform)
+      var definitions = SystemAPI.GetSingletonBuffer<SfxDefinition>(true);
+      foreach (var definition in definitions)
       {
-        if (!Enum.TryParse(sfx.name, true, out SfxId id) ||
-          id == SfxId.NONE)
+        var clip = definition.Clip.Value;
+        if (clip == null)
         {
           continue;
         }
 
-        var source = sfx.GetComponentInChildren<AudioSource>();
-        if (source == null || source.clip == null)
+        sounds[definition.Id] = new SfxData
         {
-          continue;
-        }
-
-        sounds[id] = new SfxData
-        {
-          Clip = source.clip,
-          Volume = source.volume,
-          Pitch = source.pitch
+          Clip = clip,
+          Volume = definition.Volume,
+          Pitch = definition.Pitch
         };
       }
 
       audioSourcePool = new AudioSourcePool(
         new GameObject("AudioSourcePool").transform,
-        authoring.InitialAudioSourcePoolSize);
+        catalog.InitialAudioSourcePoolSize);
       initialized = true;
       return true;
     }

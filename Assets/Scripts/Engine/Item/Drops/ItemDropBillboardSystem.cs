@@ -37,7 +37,9 @@ namespace Miner.Engine.Item.Drops
 
       private void Execute(ref LocalTransform transform, in ItemDropComponent drop)
       {
-        transform.Rotation = CameraRotation;
+        transform.Rotation = math.mul(
+          CameraRotation,
+          quaternion.RotateZ(drop.RotationZ));
       }
     }
   }

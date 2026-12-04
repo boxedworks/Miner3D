@@ -29,7 +29,8 @@ namespace Miner.Engine.Input
       inputState.ValueRW.MouseDelta = mouse == null
         ? float2.zero
         : mouse.delta.ReadValue();
-      inputState.ValueRW.JumpPressed = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+      inputState.ValueRW.JumpPressed |=
+        keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
       inputState.ValueRW.JumpHeld = keyboard != null && keyboard.spaceKey.isPressed;
       inputState.ValueRW.LeftUseHeld = mouse != null && mouse.leftButton.isPressed;
       inputState.ValueRW.RightUseHeld = mouse != null && mouse.rightButton.isPressed;

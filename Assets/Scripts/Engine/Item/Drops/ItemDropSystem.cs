@@ -9,6 +9,7 @@ namespace Miner.Engine.Item.Drops
   {
     public float3 Velocity;
     public float Gravity;
+    public float RotationZ;
     public float InitialScale;
     public float Lifetime;
     public float RemainingTime;
@@ -65,6 +66,7 @@ namespace Miner.Engine.Item.Drops
             Velocity = GetInitialVelocity(GetRandomizedValue(InitialHorizontalSpeed)) +
               new float3(0f, verticalVelocity, 0f),
             Gravity = -gravity,
+            RotationZ = random.NextFloat(0f, math.PI * 2f),
             InitialScale = prefabTransform.Scale,
             Lifetime = lifetime,
             RemainingTime = lifetime

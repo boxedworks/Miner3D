@@ -27,7 +27,9 @@ namespace Miner.Engine.Player
     [BurstCompile]
     protected override void OnUpdate()
     {
-      var inputState = SystemAPI.GetSingleton<InputState>();
+      var inputState = SystemAPI.GetSingletonRW<InputState>();
+      var jumpPressed = inputState.ValueRO.JumpPressed;
+      inputState.ValueRW.JumpPressed = false;
       var camera = SystemAPI.GetSingleton<FollowCameraComponent>();
       var physicsWorld = SystemAPI.GetSingleton<PhysicsWorldSingleton>();
       var forward = math.mul(camera.Rotation, new float3(0f, 0f, 1f));
@@ -39,11 +41,11 @@ namespace Miner.Engine.Player
 
       Dependency = new PlayerMovementJob
       {
-        ForwardMovement = forward * inputState.Vertical,
-        RightMovement = right * inputState.Horizontal,
+        ForwardMovement = forward * inputState.ValueRO.Vertical,
+        RightMovement = right * inputState.ValueRO.Horizontal,
         Speed = 5f,
-        JumpPressed = inputState.JumpPressed,
-        JumpHeld = inputState.JumpHeld,
+        JumpPressed = jumpPressed,
+        JumpHeld = inputState.ValueRO.JumpHeld,
         DeltaTime = SystemAPI.Time.DeltaTime,
         CollisionWorld = physicsWorld.CollisionWorld
       }.ScheduleParallel(Dependency);
