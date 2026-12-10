@@ -13,5 +13,8 @@ namespace Miner.Engine.Sfx
     // Pickaxe
     PICKAXE_SWING,
     PICKAXE_HIT,
+
+    //
+    ROCK_BREAK,
   }
 }

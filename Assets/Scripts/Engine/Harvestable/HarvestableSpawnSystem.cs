@@ -7,7 +7,10 @@ namespace Miner.Engine.Harvestable
 {
   public struct HarvestableComponent : IComponentData
   {
+    public const float DefaultHealth = 3f;
+
     public HarvestableId Id;
+    public float Health;
   }
 
   [BurstCompile]
@@ -42,7 +45,8 @@ namespace Miner.Engine.Harvestable
             LocalTransform.FromPosition(spawnEvent.ValueRO.Position));
           commands.AddComponent(entity, new HarvestableComponent
           {
-            Id = definition.Id
+            Id = definition.Id,
+            Health = HarvestableComponent.DefaultHealth
           });
           break;
         }

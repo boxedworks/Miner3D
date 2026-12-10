@@ -1,6 +1,5 @@
 using Miner.Engine.Harvestable;
 using Miner.Engine.Camera;
-using Miner.Engine.Sfx;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -46,7 +45,8 @@ namespace Miner.Engine.Item
             var damageEventEntity = commands.CreateEntity();
             commands.AddComponent(damageEventEntity, new HarvestableDamageEvent
             {
-              Harvestable = hit.Entity
+              Harvestable = hit.Entity,
+              Damage = 1f
             });
           }
 
@@ -57,13 +57,6 @@ namespace Miner.Engine.Item
               .GetComponentData<LocalToWorld>(swingEvent.ValueRO.Hand)
               .Position;
           }
-
-          var sfxEventEntity = commands.CreateEntity();
-          commands.AddComponent(sfxEventEntity, new SfxEvent
-          {
-            Id = SfxId.PICKAXE_HIT,
-            Position = position
-          });
         }
 
         commands.DestroyEntity(eventEntity);

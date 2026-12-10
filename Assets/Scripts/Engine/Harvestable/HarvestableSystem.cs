@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using Miner.Engine.Item;
 using Miner.Engine.Item.Drops;
+using Miner.Engine.Sfx;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -15,16 +17,19 @@ namespace Miner.Engine.Harvestable
     private const float ShakeDuration = 0.5f;
     private const float ShakeFrequency = 35f;
     private const float ShakeAmount = 0.03f;
+    private Unity.Mathematics.Random random;
 
     protected override void OnCreate()
     {
       RequireForUpdate<HarvestableComponent>();
+      random = new Unity.Mathematics.Random(0x6E624EB7u);
     }
 
     protected override void OnUpdate()
     {
       var deltaTime = SystemAPI.Time.DeltaTime;
       using var commands = new EntityCommandBuffer(Allocator.Temp);
+      var destroyedHarvestables = new HashSet<Entity>();
 
       foreach (var (damageEvent, eventEntity) in SystemAPI
         .Query<RefRO<HarvestableDamageEvent>>()
@@ -32,35 +37,75 @@ namespace Miner.Engine.Harvestable
       {
         var harvestableEntity = damageEvent.ValueRO.Harvestable;
         if (EntityManager.Exists(harvestableEntity) &&
+          !destroyedHarvestables.Contains(harvestableEntity) &&
           EntityManager.HasComponent<HarvestableComponent>(harvestableEntity) &&
           EntityManager.HasComponent<LocalTransform>(harvestableEntity))
         {
+          var harvestable = EntityManager.GetComponentData<HarvestableComponent>(harvestableEntity);
           var transform = EntityManager.GetComponentData<LocalTransform>(harvestableEntity);
-          if (EntityManager.HasComponent<HarvestableDamageState>(harvestableEntity))
+
+          var dropPerHit = 1;
+          var dropOnBreak = 5;
+          var dropAmount = dropPerHit;
+
+          // Break
+          harvestable.Health -= damageEvent.ValueRO.Damage;
+          if (harvestable.Health <= 0f)
           {
-            var state = EntityManager.GetComponentData<HarvestableDamageState>(harvestableEntity);
-            state.RemainingTime = ShakeDuration;
-            state.ElapsedTime = 0f;
-            EntityManager.SetComponentData(harvestableEntity, state);
-          }
-          else
-          {
-            commands.AddComponent(harvestableEntity, new HarvestableDamageState
+            dropAmount += dropOnBreak;
+
+            commands.DestroyEntity(harvestableEntity);
+            destroyedHarvestables.Add(harvestableEntity);
+
+            var sfxEventEntity = commands.CreateEntity();
+            commands.AddComponent(sfxEventEntity, new SfxEvent
             {
-              RemainingTime = ShakeDuration,
-              BasePosition = transform.Position
+              Id = SfxId.ROCK_BREAK,
+              Position = transform.Position
+            });
+
+            var harvestEvent = commands.CreateEntity();
+            commands.AddComponent(harvestEvent, new HarvestSpawnEvent
+            {
+              Id = HarvestableId.ROCK,
+              Position = new float3(
+                random.NextFloat(-5f, 5f),
+                -4.33f,
+                random.NextFloat(-5f, 5f))
             });
           }
 
-          for (var i = 0; i < 10; i++)
+          // Damage
+          else
           {
-            var itemDropEvent = commands.CreateEntity();
-            commands.AddComponent(itemDropEvent, new ItemDropEvent
+            EntityManager.SetComponentData(harvestableEntity, harvestable);
+
+            if (EntityManager.HasComponent<HarvestableDamageState>(harvestableEntity))
             {
-              Id = ItemId.STONE,
+              var state = EntityManager.GetComponentData<HarvestableDamageState>(harvestableEntity);
+              state.RemainingTime = ShakeDuration;
+              state.ElapsedTime = 0f;
+              EntityManager.SetComponentData(harvestableEntity, state);
+            }
+            else
+            {
+              commands.AddComponent(harvestableEntity, new HarvestableDamageState
+              {
+                RemainingTime = ShakeDuration,
+                BasePosition = transform.Position
+              });
+            }
+
+            var sfxEventEntity = commands.CreateEntity();
+            commands.AddComponent(sfxEventEntity, new SfxEvent
+            {
+              Id = SfxId.PICKAXE_HIT,
               Position = transform.Position
             });
           }
+
+          // Drop loot
+          DropItems(commands, EntityManager.GetComponentData<LocalTransform>(harvestableEntity), dropAmount);
         }
 
         commands.DestroyEntity(eventEntity);
@@ -70,6 +115,11 @@ namespace Miner.Engine.Harvestable
         .Query<RefRW<LocalTransform>, RefRW<HarvestableDamageState>>()
         .WithEntityAccess())
       {
+        if (destroyedHarvestables.Contains(entity))
+        {
+          continue;
+        }
+
         state.ValueRW.RemainingTime -= deltaTime;
         state.ValueRW.ElapsedTime += deltaTime;
         if (state.ValueRO.RemainingTime <= 0f)
@@ -90,5 +140,22 @@ namespace Miner.Engine.Harvestable
 
       commands.Playback(EntityManager);
     }
+
+    private static void DropItems(EntityCommandBuffer commands, LocalTransform transform, int dropAmount)
+    {
+      if (dropAmount == 0)
+        return;
+
+      for (var i = 0; i < dropAmount; i++)
+      {
+        var itemDropEvent = commands.CreateEntity();
+        commands.AddComponent(itemDropEvent, new ItemDropEvent
+        {
+          Id = ItemId.STONE,
+          Position = transform.Position
+        });
+      }
+    }
+
   }
 }
