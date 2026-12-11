@@ -1,0 +1,10 @@
+
+namespace Miner.Engine.Vfx
+{
+  public enum VfxType
+  {
+    NONE,
+
+    ROCK_BREAK
+  }
+}

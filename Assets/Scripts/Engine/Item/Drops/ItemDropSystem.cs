@@ -49,28 +49,31 @@ namespace Miner.Engine.Item.Drops
             continue;
           }
 
-          var entity = commands.Instantiate(definition.Prefab);
           var prefabTransform =
             EntityManager.GetComponentData<LocalTransform>(definition.Prefab);
-          commands.SetComponent(
-            entity,
-            LocalTransform.FromPositionRotationScale(
-              dropEvent.ValueRO.Position,
-              prefabTransform.Rotation,
-              prefabTransform.Scale));
-          var lifetime = GetRandomizedValue(Lifetime);
-          var gravity = GetRandomizedValue(math.abs(Gravity));
-          var verticalVelocity = GetRandomizedValue(InitialVerticalVelocity);
-          commands.AddComponent(entity, new ItemDropComponent
+          for (var i = 0; i < dropEvent.ValueRO.Amount; i++)
           {
-            Velocity = GetInitialVelocity(GetRandomizedValue(InitialHorizontalSpeed)) +
-              new float3(0f, verticalVelocity, 0f),
-            Gravity = -gravity,
-            RotationZ = random.NextFloat(0f, math.PI * 2f),
-            InitialScale = prefabTransform.Scale,
-            Lifetime = lifetime,
-            RemainingTime = lifetime
-          });
+            var entity = commands.Instantiate(definition.Prefab);
+            commands.SetComponent(
+              entity,
+              LocalTransform.FromPositionRotationScale(
+                dropEvent.ValueRO.Position,
+                prefabTransform.Rotation,
+                prefabTransform.Scale));
+            var lifetime = GetRandomizedValue(Lifetime);
+            var gravity = GetRandomizedValue(math.abs(Gravity));
+            var verticalVelocity = GetRandomizedValue(InitialVerticalVelocity);
+            commands.AddComponent(entity, new ItemDropComponent
+            {
+              Velocity = GetInitialVelocity(GetRandomizedValue(InitialHorizontalSpeed)) +
+                new float3(0f, verticalVelocity, 0f),
+              Gravity = -gravity,
+              RotationZ = random.NextFloat(0f, math.PI * 2f),
+              InitialScale = prefabTransform.Scale,
+              Lifetime = lifetime,
+              RemainingTime = lifetime
+            });
+          }
           break;
         }
 

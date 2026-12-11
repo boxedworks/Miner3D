@@ -146,15 +146,13 @@ namespace Miner.Engine.Harvestable
       if (dropAmount == 0)
         return;
 
-      for (var i = 0; i < dropAmount; i++)
+      var itemDropEvent = commands.CreateEntity();
+      commands.AddComponent(itemDropEvent, new ItemDropEvent
       {
-        var itemDropEvent = commands.CreateEntity();
-        commands.AddComponent(itemDropEvent, new ItemDropEvent
-        {
-          Id = ItemId.STONE,
-          Position = transform.Position
-        });
-      }
+        Id = ItemId.STONE,
+        Amount = dropAmount,
+        Position = transform.Position
+      });
     }
 
   }

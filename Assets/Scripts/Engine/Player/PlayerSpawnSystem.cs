@@ -8,6 +8,7 @@ using Miner.Engine.Camera;
 using Unity.Mathematics;
 using Unity.Transforms;
 using Miner.Engine.Player.Hand;
+using Miner.Engine.Player.Inventory;
 
 namespace Miner.Engine.Player
 {
@@ -28,6 +29,7 @@ namespace Miner.Engine.Player
         var entity = commands.Instantiate(prefabComponent.PlayerEntityPrefab);
 
         commands.AddComponent<PlayerComponent>(entity);
+        commands.AddBuffer<InventoryItem>(entity);
         var cameraPivot = commands.CreateEntity();
         commands.AddComponent(cameraPivot, LocalTransform.FromPositionRotation(
           float3.zero,
