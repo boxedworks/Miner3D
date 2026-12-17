@@ -1,3 +1,4 @@
+using System;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -29,7 +30,8 @@ namespace Miner.Engine.Item.Drops
     {
       RequireForUpdate<ItemPrefabComponent>();
       RequireForUpdate<ItemDefinition>();
-      random = new Unity.Mathematics.Random(0x6E624EB7u);
+
+      random = new(unchecked((uint)DateTime.UtcNow.Ticks));
     }
 
     protected override void OnUpdate()

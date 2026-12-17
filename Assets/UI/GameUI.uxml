@@ -1,0 +1,8 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:VisualElement name="StatusBox" style="background-color: rgba(0, 0, 0, 0.773); width: 350px; height: 200px;">
+        <ui:VisualElement style="flex-grow: 1; background-color: rgba(0, 0, 0, 0.384); margin-top: 5px; margin-right: 5px; margin-bottom: 5px; margin-left: 5px; padding-top: 0; padding-right: 5px; padding-bottom: 5px; padding-left: 5px;">
+            <ui:Label text="Rock" name="Title" style="color: rgb(241, 241, 241); -unity-font-style: bold; font-size: 30px; -unity-font-definition: url(&quot;project://database/Assets/Fonts/VCR_OSD_MONO_1.001.ttf?fileID=12800000&amp;guid=adcdddb97cb70d84293e2d3e6d585c88&amp;type=3#VCR_OSD_MONO_1.001&quot;);"/>
+            <ui:Label text="Health: 10.0 / 10.0&#10;&#10;&lt;b&gt;Drops&lt;/b&gt;&#10;=====&#10;Stone 5%&#10;Diamond 10%" name="Description" style="color: rgb(241, 241, 241); -unity-font-style: normal; -unity-font-definition: url(&quot;project://database/Assets/Fonts/VCR_OSD_MONO_1.001.ttf?fileID=12800000&amp;guid=adcdddb97cb70d84293e2d3e6d585c88&amp;type=3#VCR_OSD_MONO_1.001&quot;); font-size: 18px;"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

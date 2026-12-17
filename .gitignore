@@ -140,6 +140,8 @@ crashlytics-build.properties
 /ProjectSettings/
 
 /Assets/Scripts/Game/Shaders/
+/Assets/Fonts/
+/Assets/UI Toolkit/
 
 *.meta
 *.asset

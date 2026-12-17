@@ -19,10 +19,14 @@ namespace Miner.Engine.Harvestable
     private const float ShakeAmount = 0.03f;
     private Unity.Mathematics.Random random;
 
+    private DropTableSystem _dropTableSystem;
+
     protected override void OnCreate()
     {
       RequireForUpdate<HarvestableComponent>();
       random = new Unity.Mathematics.Random(0x6E624EB7u);
+
+      _dropTableSystem = new DropTableSystem();
     }
 
     protected override void OnUpdate()
@@ -112,7 +116,7 @@ namespace Miner.Engine.Harvestable
           }
 
           // Drop loot
-          DropItems(commands, EntityManager.GetComponentData<LocalTransform>(harvestableEntity), dropAmount);
+          DropItems(commands, EntityManager.GetComponentData<LocalTransform>(harvestableEntity), harvestable.Id, dropAmount);
         }
 
         commands.DestroyEntity(eventEntity);
@@ -148,18 +152,26 @@ namespace Miner.Engine.Harvestable
       commands.Playback(EntityManager);
     }
 
-    private static void DropItems(EntityCommandBuffer commands, LocalTransform transform, int dropAmount)
+    private void DropItems(EntityCommandBuffer commands, LocalTransform transform, HarvestableId harvestableId, int dropAmount)
     {
       if (dropAmount == 0)
         return;
 
-      var itemDropEvent = commands.CreateEntity();
-      commands.AddComponent(itemDropEvent, new ItemDropEvent
+      var drops = _dropTableSystem.GetDrops(harvestableId, dropAmount);
+      if (drops.Count == 0)
+        return;
+
+      foreach (var dropEntry in drops)
       {
-        Id = ItemId.STONE,
-        Amount = dropAmount,
-        Position = transform.Position
-      });
+        var itemDropEvent = commands.CreateEntity();
+        commands.AddComponent(itemDropEvent, new ItemDropEvent
+        {
+          Id = dropEntry.Id,
+          Amount = dropEntry.Amount,
+          Position = transform.Position
+        });
+      }
+
     }
 
   }
