@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Miner.Engine.Item;
 using Miner.Engine.Item.Drops;
-using Miner.Engine.Sfx;
+using Miner.Engine.Vfx;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -57,13 +57,6 @@ namespace Miner.Engine.Harvestable
             commands.DestroyEntity(harvestableEntity);
             destroyedHarvestables.Add(harvestableEntity);
 
-            var sfxEventEntity = commands.CreateEntity();
-            commands.AddComponent(sfxEventEntity, new SfxEvent
-            {
-              Id = SfxId.ROCK_BREAK,
-              Position = transform.Position
-            });
-
             var harvestEvent = commands.CreateEntity();
             commands.AddComponent(harvestEvent, new HarvestSpawnEvent
             {
@@ -73,12 +66,33 @@ namespace Miner.Engine.Harvestable
                 -4.33f,
                 random.NextFloat(-5f, 5f))
             });
+
+            var vfxEvent = commands.CreateEntity();
+            commands.AddComponent(vfxEvent, new VfxEvent
+            {
+              Type = VfxType.ROCK_BREAK,
+              Position = transform.Position
+            });
+
+            vfxEvent = commands.CreateEntity();
+            commands.AddComponent(vfxEvent, new VfxEvent
+            {
+              Type = VfxType.ROCK_HIT,
+              Position = transform.Position
+            });
           }
 
           // Damage
           else
           {
             EntityManager.SetComponentData(harvestableEntity, harvestable);
+
+            var vfxEvent = commands.CreateEntity();
+            commands.AddComponent(vfxEvent, new VfxEvent
+            {
+              Type = VfxType.ROCK_HIT,
+              Position = transform.Position
+            });
 
             if (EntityManager.HasComponent<HarvestableDamageState>(harvestableEntity))
             {
@@ -95,13 +109,6 @@ namespace Miner.Engine.Harvestable
                 BasePosition = transform.Position
               });
             }
-
-            var sfxEventEntity = commands.CreateEntity();
-            commands.AddComponent(sfxEventEntity, new SfxEvent
-            {
-              Id = SfxId.PICKAXE_HIT,
-              Position = transform.Position
-            });
           }
 
           // Drop loot

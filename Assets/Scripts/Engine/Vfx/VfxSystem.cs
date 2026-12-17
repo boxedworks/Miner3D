@@ -1,6 +1,9 @@
 
+using Miner.Engine.Sfx;
 using Unity.Collections;
 using Unity.Entities;
+using UnityEngine;
+using UnityEngine.VFX;
 
 namespace Miner.Engine.Vfx
 {
@@ -17,9 +20,31 @@ namespace Miner.Engine.Vfx
       {
         switch (drop.ValueRO.Type)
         {
-          case VfxType.ROCK_BREAK:
+          case VfxType.ROCK_HIT:
+            var hitVfx = GameObject.Find(drop.ValueRO.Type.ToString().ToLower()).GetComponent<VisualEffect>();
+            hitVfx.transform.position = drop.ValueRO.Position;
+            hitVfx.Play();
 
-            // Gather and play VFX graph
+            var sfxEventEntity = commands.CreateEntity();
+            commands.AddComponent(sfxEventEntity, new SfxEvent
+            {
+              Id = SfxId.PICKAXE_HIT,
+              Position = drop.ValueRO.Position
+            });
+
+            break;
+
+          case VfxType.ROCK_BREAK:
+            var vfx = GameObject.Find(drop.ValueRO.Type.ToString().ToLower()).GetComponent<VisualEffect>();
+            vfx.transform.position = drop.ValueRO.Position;
+            vfx.Play();
+
+            sfxEventEntity = commands.CreateEntity();
+            commands.AddComponent(sfxEventEntity, new SfxEvent
+            {
+              Id = SfxId.ROCK_BREAK,
+              Position = drop.ValueRO.Position
+            });
 
             //
 
@@ -28,6 +53,8 @@ namespace Miner.Engine.Vfx
 
         commands.DestroyEntity(entity);
       }
+
+      commands.Playback(EntityManager);
     }
   }
 

@@ -5,6 +5,7 @@ namespace Miner.Engine.Vfx
   {
     NONE,
 
+    ROCK_HIT,
     ROCK_BREAK
   }
 }
